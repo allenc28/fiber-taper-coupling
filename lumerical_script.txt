@@ -1,0 +1,71 @@
+cd("/usr4/ugrad/allenc28");
+
+
+switchtolayout;
+
+fiber_radii   = [6.250000e-05; 5.923684e-05; 5.597368e-05; 5.271053e-05; 4.944737e-05; 4.618421e-05; 4.292105e-05; 3.965789e-05; 3.639474e-05; 3.313158e-05; 2.986842e-05; 2.660526e-05; 2.334211e-05; 2.007895e-05; 1.681579e-05; 1.355263e-05; 1.028947e-05; 7.026316e-06; 3.763158e-06; 5.000000e-07];
+wg_widths     = [5.000000e-07; 4.789474e-07; 4.578947e-07; 4.368421e-07; 4.157895e-07; 3.947368e-07; 3.736842e-07; 3.526316e-07; 3.315789e-07; 3.105263e-07; 2.894737e-07; 2.684211e-07; 2.473684e-07; 2.263158e-07; 2.052632e-07; 1.842105e-07; 1.631579e-07; 1.421053e-07; 1.210526e-07; 1.000000e-07];
+wg_heights    = [2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07];
+wg_z_centers  = [6.261000e-05; 5.934684e-05; 5.608368e-05; 5.282053e-05; 4.955737e-05; 4.629421e-05; 4.303105e-05; 3.976789e-05; 3.650474e-05; 3.324158e-05; 2.997842e-05; 2.671526e-05; 2.345211e-05; 2.018895e-05; 1.692579e-05; 1.366263e-05; 1.039947e-05; 7.136316e-06; 3.873158e-06; 6.100000e-07];
+
+n = length(fiber_radii);
+neff_Si = matrix(n, 1);
+neff_fib = matrix(n, 1);
+
+
+#Create fiber geometry
+addcircle;
+set("name","fiber");
+set("z span", 1e-6);
+setnamed("fiber", "material", "<Object defined dielectric>");
+setnamed("fiber", "index", 1.4679);
+
+#Create waveguide geometry
+addrect;
+set("name","waveguide");
+set("x span", wg_widths(1));
+set("y span", wg_heights(1));
+set("x", 0);
+set("z span", 1e-6);
+setnamed("waveguide", "material", "Si (Silicon) - Palik");
+
+
+#Create FDE region
+addfde;
+set("solver type",2);
+set("x",0);
+set("x span", 10e-6);
+set("y",0);
+set("y span", 10e-6);
+set("z",0);
+set("z span", 0);
+set("background material", "<Object defined dielectric>");
+set("background index", 1.0);
+
+
+for(i = 1; i <= n; i = i + 1) {
+    switchtolayout;
+    #Changing fiber properties
+    setnamed("fiber", "radius", fiber_radii(i));
+
+    #Changing waveguide properties
+    setnamed("waveguide", "x span", wg_widths(i));
+    setnamed("waveguide", "y span", wg_heights(i));
+    setnamed("waveguide", "y", -(fiber_radii(i) + wg_heights(i)/2));
+
+    #Changing FDE window
+    setnamed("FDE", "x span", 5*fiber_radii(i));
+    setnamed("FDE", "y span", 5*fiber_radii(i));
+
+    run;
+    findmodes;
+
+    neff_Si(i)=real(getdata("FDE::data::mode1","neff"));
+    neff_fib(i)=real(getdata("FDE::data::mode2","neff"));
+}
+
+write("results.txt","radius neff_Si neff_fib\n");
+for(i=1;i<=n;i=i+1){
+write("results.txt",num2str(fiber_radii(i))+" "+num2str(neff_Si(i))+" "+num2str(neff_fib(i))+"\n");
+}
+print("Done!");
