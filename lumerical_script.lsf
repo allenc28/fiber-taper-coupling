@@ -1,101 +1,78 @@
     cd("/usr4/ugrad/allenc28");
 
-
     switchtolayout;
 
-    fiber_radii   = [4.100000e-06; 3.884783e-06; 3.669565e-06; 3.454348e-06; 3.239130e-06; 3.023912e-06; 2.808695e-06; 2.593477e-06; 2.378260e-06; 2.163042e-06; 1.947825e-06; 1.732607e-06; 1.517390e-06; 1.302172e-06; 1.086955e-06; 8.717375e-07; 6.565200e-07; 4.413025e-07; 2.260850e-07; 1.086750e-08];
-    wg_widths     = [1.000000e-07; 1.210526e-07; 1.421053e-07; 1.631579e-07; 1.842105e-07; 2.052632e-07; 2.263158e-07; 2.473684e-07; 2.684211e-07; 2.894737e-07; 3.105263e-07; 3.315789e-07; 3.526316e-07; 3.736842e-07; 3.947368e-07; 4.157895e-07; 4.368421e-07; 4.578947e-07; 4.789474e-07; 5.000000e-07];
-    wg_heights    = [2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07];
-    wg_z_centers  = [4.210000e-06; 3.994782e-06; 3.779565e-06; 3.564347e-06; 3.349130e-06; 3.133912e-06; 2.918695e-06; 2.703477e-06; 2.488260e-06; 2.273042e-06; 2.057825e-06; 1.842607e-06; 1.627390e-06; 1.412172e-06; 1.196955e-06; 9.817375e-07; 7.665200e-07; 5.513025e-07; 3.360850e-07; 1.208675e-07];
+    fiber_radii   = [3.000000e-06; 2.923356e-06; 2.846711e-06; 2.770067e-06; 2.693422e-06; 2.616778e-06; 2.540133e-06; 2.463489e-06; 2.386845e-06; 2.310200e-06; 2.233556e-06; 2.156911e-06; 2.080267e-06; 2.003623e-06; 1.926978e-06; 1.850334e-06; 1.773689e-06; 1.697045e-06; 1.620400e-06; 1.543756e-06; 1.467112e-06; 1.390467e-06; 1.313823e-06; 1.237178e-06; 1.160534e-06; 1.083889e-06; 1.007245e-06; 9.306006e-07; 8.539562e-07; 7.773117e-07; 7.006673e-07; 6.240229e-07; 5.473785e-07; 4.707340e-07; 3.940896e-07; 3.174452e-07; 2.408008e-07; 1.641563e-07; 8.751192e-08; 1.086750e-08];
+    wg_widths     = [2.000000e-07; 2.076923e-07; 2.153846e-07; 2.230769e-07; 2.307692e-07; 2.384615e-07; 2.461538e-07; 2.538462e-07; 2.615385e-07; 2.692308e-07; 2.769231e-07; 2.846154e-07; 2.923077e-07; 3.000000e-07; 3.076923e-07; 3.153846e-07; 3.230769e-07; 3.307692e-07; 3.384615e-07; 3.461538e-07; 3.538462e-07; 3.615385e-07; 3.692308e-07; 3.769231e-07; 3.846154e-07; 3.923077e-07; 4.000000e-07; 4.076923e-07; 4.153846e-07; 4.230769e-07; 4.307692e-07; 4.384615e-07; 4.461538e-07; 4.538462e-07; 4.615385e-07; 4.692308e-07; 4.769231e-07; 4.846154e-07; 4.923077e-07; 5.000000e-07];
+    wg_heights    = [2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07; 2.200000e-07];
+    wg_z_centers  = [3.110000e-06; 3.033356e-06; 2.956711e-06; 2.880067e-06; 2.803422e-06; 2.726778e-06; 2.650133e-06; 2.573489e-06; 2.496845e-06; 2.420200e-06; 2.343556e-06; 2.266911e-06; 2.190267e-06; 2.113623e-06; 2.036978e-06; 1.960334e-06; 1.883689e-06; 1.807045e-06; 1.730400e-06; 1.653756e-06; 1.577112e-06; 1.500467e-06; 1.423823e-06; 1.347178e-06; 1.270534e-06; 1.193889e-06; 1.117245e-06; 1.040601e-06; 9.639562e-07; 8.873117e-07; 8.106673e-07; 7.340229e-07; 6.573785e-07; 5.807340e-07; 5.040896e-07; 4.274452e-07; 3.508008e-07; 2.741563e-07; 1.975119e-07; 1.208675e-07];
+    n           = length(fiber_radii);
+    neff_super1 = matrix(n, 1);
+    neff_super2 = matrix(n, 1);
 
-    n = length(fiber_radii);
-    neff_Si = matrix(n, 1);
-    neff_fib = matrix(n, 1);
-
-
-    #Create fiber geometry
+    # Create fiber geometry
     addcircle;
-    set("name","fiber");
+    set("name", "fiber");
     set("radius", fiber_radii(1));
     set("z span", 1e-6);
     setnamed("fiber", "material", "<Object defined dielectric>");
     setnamed("fiber", "index", 1.4679);
 
-    #Create waveguide geometry
+    # Create waveguide geometry — bottom face touches bottom edge of fiber
     addrect;
-    set("name","waveguide");
+    set("name", "waveguide");
     set("x span", wg_widths(1));
     set("y span", wg_heights(1));
     set("x", 0);
+    set("y", -(fiber_radii(1) + wg_heights(1)/2));
     set("z span", 1e-6);
     setnamed("waveguide", "material", "Si (Silicon) - Palik");
 
-
-    #Create FDE region
+    # Create FDE region
     addfde;
-    set("solver type",3);
-    set("x",0);
+    set("solver type", 3);
+    set("x", 0);
     set("x span", 10e-6);
-    set("y",0);
+    set("y", 0);
     set("y span", 10e-6);
-    set("z",0);
+    set("z", 0);
     set("background material", "<Object defined dielectric>");
     set("index", 1.0);
+    set("mesh cells x", 100);
+    set("mesh cells y", 100);
     min_span = 3e-6;
-
+    set("mesh cells x", 200);
+    set("mesh cells y", 200);
 
 
     for(i = 1; i <= n; i = i + 1) {
         switchtolayout;
-        #Changing fiber properties
+
+        # Update fiber
         setnamed("fiber", "radius", fiber_radii(i));
 
-        #Changing waveguide properties
+        # Update waveguide — keep bottom face touching bottom edge of fiber
         setnamed("waveguide", "x span", wg_widths(i));
         setnamed("waveguide", "y span", wg_heights(i));
         setnamed("waveguide", "y", -(fiber_radii(i) + wg_heights(i)/2));
 
-        #Changing FDE window
-        fde_span = 5*fiber_radii(i);
+        # Scale FDE window to fiber size
+        fde_span = 5 * fiber_radii(i);
         if(fde_span < min_span) {
             fde_span = min_span;
         }
         setnamed("FDE", "x span", fde_span);
         setnamed("FDE", "y span", fde_span);
-        
-            
 
         run;
         findmodes;
 
-        neff_Si(i)=real(getdata("FDE::data::mode1","neff"));
-        neff_fib(i)=real(getdata("FDE::data::mode2","neff"));
-
-        # Get all modes
-        n_modes = nummodes;
-        temp_Si = 0;
-        temp_fib = 0;
-        for(j = 1; j <= n_modes; j = j+1) {
-            temp_neff = real(getdata("FDE::data::mode"+num2str(j), "neff"));
-            if(temp_neff > 2.0) {
-                temp_Si = temp_neff;
-            }
-            if(temp_neff > 1.3 & temp_neff < 2.0) {
-                temp_fib = temp_neff;
-            }
-        neff_Si(i) = temp_Si;
-        neff_fib(i) = temp_fib;
-
-        }
-
-    neff_Si(i) = temp_Si;
-    neff_fib(i) = temp_fib;
-
-
+        neff_super1(i) = real(getdata("FDE::data::mode1", "neff"));
+        neff_super2(i) = real(getdata("FDE::data::mode2", "neff"));
     }
 
-    write("results.txt","radius neff_Si neff_fib\n");
-    for(i=1;i<=n;i=i+1){
-    write("results.txt",num2str(fiber_radii(i))+" "+num2str(neff_Si(i))+" "+num2str(neff_fib(i))+"\n");
+    write("results.txt", "radius neff_super1 neff_super2\n");
+    for(i = 1; i <= n; i = i + 1) {
+        write("results.txt", num2str(fiber_radii(i)) + " " + num2str(neff_super1(i)) + " " + num2str(neff_super2(i)) + "\n");
     }
     print("Done!");
