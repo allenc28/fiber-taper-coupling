@@ -41,8 +41,8 @@ def generate_geometries(
     Returns a list of dicts, one per test point:
       fiber_radius_nm, wg_width_nm, wg_height_nm, wg_z_center_nm
     """
-    # Fiber: sample_diameters returns µm -> convert to nm radii
-    _, fiber_diameters_um = sample_diameters(fiber_angle_deg, fiber_D1_um, fiber_D2_um, n_points)
+    # Fiber: sample_diameters returns positions (µm) and diameters (µm)
+    fiber_positions_um, fiber_diameters_um = sample_diameters(fiber_angle_deg, fiber_D1_um, fiber_D2_um, n_points)
     fiber_radii_nm = [d * 1000 / 2 for d in fiber_diameters_um]
 
     # Waveguide: resolve taper length then sample widths
@@ -53,9 +53,10 @@ def generate_geometries(
     wg_widths_nm = list(reversed(wg_widths_nm))
 
     configs = []
-    for r, w in zip(fiber_radii_nm, wg_widths_nm):
+    for pos_um, r, w in zip(fiber_positions_um, fiber_radii_nm, wg_widths_nm):
         z_center = r + HEIGHT_NM / 2   # bottom of waveguide touches fiber surface
         configs.append({
+            "position_um": pos_um,
             "fiber_radius_nm": r,
             "wg_width_nm": w,
             "wg_height_nm": HEIGHT_NM,
@@ -72,25 +73,25 @@ def visualize_geometry(configs):
                fiber circle and waveguide rectangle to scale.
     All dimensions in nm.
     """
-    indices = list(range(len(configs)))
-    fiber_radii = [c["fiber_radius_nm"] for c in configs]
-    wg_widths   = [c["wg_width_nm"]     for c in configs]
-    wg_heights  = [c["wg_height_nm"]    for c in configs]
-    wg_z_centers = [c["wg_z_center_nm"] for c in configs]
+    positions_mm = [c["position_um"] / 1000 for c in configs]
+    fiber_radii  = [c["fiber_radius_nm"]    for c in configs]
+    wg_widths    = [c["wg_width_nm"]        for c in configs]
+    wg_heights   = [c["wg_height_nm"]       for c in configs]
+    wg_z_centers = [c["wg_z_center_nm"]     for c in configs]
 
     fig = plt.figure(figsize=(14, 8))
     gs  = fig.add_gridspec(2, 5, hspace=0.45, wspace=0.4)
 
     # ── top panel: dimension profiles ────────────────────────────────────────
     ax_top = fig.add_subplot(gs[0, :])
-    ax_top.plot(indices, fiber_radii, "o-", color="steelblue", label="Fiber radius (nm)")
+    ax_top.plot(positions_mm, fiber_radii, "o-", color="steelblue", label="Fiber radius (nm)")
     ax_top.set_ylabel("Fiber radius (nm)", color="steelblue")
     ax_top.tick_params(axis="y", labelcolor="steelblue")
     ax2 = ax_top.twinx()
-    ax2.plot(indices, wg_widths, "s--", color="tomato", label="WG width (nm)")
+    ax2.plot(positions_mm, wg_widths, "s--", color="tomato", label="WG width (nm)")
     ax2.set_ylabel("Waveguide width (nm)", color="tomato")
     ax2.tick_params(axis="y", labelcolor="tomato")
-    ax_top.set_xlabel("Sample index")
+    ax_top.set_xlabel("Taper length (mm)")
     ax_top.set_title("Fiber radius and waveguide width along the adiabatic taper")
     lines = [mpatches.Patch(color="steelblue", label="Fiber radius"),
              mpatches.Patch(color="tomato",    label="WG width")]

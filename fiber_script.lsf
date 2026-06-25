@@ -1,0 +1,55 @@
+    cd("/usr4/ugrad/allenc28");
+
+
+    switchtolayout;
+
+    fiber_radii   = [2.050000e-06; 1.942105e-06; 1.834211e-06; 1.726316e-06; 1.618421e-06; 1.510526e-06; 1.402632e-06; 1.294737e-06; 1.186842e-06; 1.078947e-06; 9.710526e-07; 8.631579e-07; 7.552632e-07; 6.473684e-07; 5.394737e-07; 4.315789e-07; 3.236842e-07; 2.157895e-07; 1.078947e-07; 0.000000e+00];
+
+    n = length(fiber_radii);
+    neff_Si = matrix(n, 1);
+    neff_fib = matrix(n, 1);
+
+    #Create fiber geometry
+    addcircle;
+    set("name","fiber");
+    set("radius", fiber_radii(1));
+    set("z span", 1e-6);
+    setnamed("fiber", "material", "<Object defined dielectric>");
+    setnamed("fiber", "index", 1.4679);
+
+    #Create FDE region
+    addfde;
+    set("solver type",3);
+    set("x",0);
+    set("x span", 10e-6);
+    set("y",0);
+    set("y span", 10e-6);
+    set("z",0);
+    set("background material", "<Object defined dielectric>");
+    set("index", 1.0);
+    min_span = 3e-6;
+
+    for(i = 1; i <= n; i = i + 1) {
+        switchtolayout;
+        #Changing fiber properties
+        setnamed("fiber", "radius", fiber_radii(i));
+
+        #Changing FDE window
+        fde_span = 5*fiber_radii(i);
+        if(fde_span < min_span) {
+            fde_span = min_span;
+        }
+        setnamed("FDE", "x span", fde_span);
+        setnamed("FDE", "y span", fde_span);
+           
+
+        run;
+        findmodes;
+        neff_fib(i)=real(getdata("FDE::data::mode2","neff"));
+    }
+
+    write("fiber_results.txt","radius neff_fib\n");
+    for(i=1;i<=n;i=i+1){
+    write("fiber_results.txt",num2str(fiber_radii(i))+" "+num2str(neff_fib(i))+"\n");
+    }
+    print("Done!");
