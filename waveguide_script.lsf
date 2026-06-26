@@ -10,7 +10,8 @@
 
     n = length(wg_widths);
 
-    neff_Si = matrix(n, 1);
+    neff_Si1 = matrix(n, 1);
+    neff_Si2 = matrix(n, 1);
 
     #Create waveguide geometry
     addrect;
@@ -52,18 +53,15 @@
         run;
         findmodes;
 
-        temp_neff = real(getdata("FDE::data::mode1","neff"));
-        if(temp_neff > 1.0) {
-            neff_Si(i) = temp_neff;
-        } else {
-            neff_Si(i) = 0;
-        }
+        neff_Si1(i) = real(getdata("FDE::data::mode1", "neff"));
+        neff_Si2(i) = real(getdata("FDE::data::mode2", "neff"));
+
 
 
     }
 
     write("waveguide_results.txt","width neff_Si\n");
     for(i=1;i<=n;i=i+1){
-    write("waveguide_results.txt",num2str(wg_widths(i))+" "+num2str(neff_Si(i))+"\n");
+    write("waveguide_results.txt",num2str(wg_widths(i))+" "+num2str(neff_Si1(i))+" "+num2str(neff_Si2(i))+"\n");
     }
     print("Done!");

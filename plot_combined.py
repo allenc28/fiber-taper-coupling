@@ -72,10 +72,12 @@ fig, ax = plt.subplots()
 neff_fib_plot    = np.where(neff_fib    == 0, 1.0, neff_fib)
 neff_Si_plot     = np.where(neff_Si     == 0, 1.0, neff_Si)
 neff_super1_plot = np.where(neff_super1 == 0, 1.0, neff_super1)
+neff_super2_plot = np.where(neff_super2 == 0, 1.0, neff_super2)
 
 ax.scatter(fib_pos_mm, neff_fib_plot,    label='neff fiber',      color='steelblue')
 ax.scatter(wg_pos_mm,  neff_Si_plot,     label='neff waveguide',  color='tomato',   marker='s')
 ax.scatter(sup_pos_mm, neff_super1_plot, label='supermode 1',     color='purple',   marker='^')
+ax.scatter(sup_pos_mm, neff_super2_plot, label='supermode 2',     color='green',   marker='^')
 
 ax.set_xlabel('Distance from taper start (mm)')
 ax.set_ylabel('neff')

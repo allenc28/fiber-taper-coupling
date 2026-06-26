@@ -17,6 +17,8 @@ with open('fiber_results.txt') as f:
         except ValueError:
             pass
 
+
+
 data = np.array(data)
 radius, neff_fib = data[:, 0], data[:, 1]
 

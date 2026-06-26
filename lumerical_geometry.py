@@ -36,21 +36,41 @@ def generate_geometries(
     wg_angle_deg: float,
     wg_length_nm: float,
     n_points: int,
+    overlap_mm: float = None,
 ):
     """
     Returns a list of dicts, one per test point:
       fiber_radius_nm, wg_width_nm, wg_height_nm, wg_z_center_nm
+
+    overlap_mm controls the distance between the waveguide tip (W2) and the
+    fiber tip: the waveguide starts transitioning overlap_mm before the fiber
+    tip and reaches W1 exactly at the fiber tip.  Positions earlier than that
+    keep the waveguide clamped at W2.  None (default) = full overlap, i.e.
+    waveguide spans the entire fiber taper length.
     """
     # Fiber: sample_diameters returns positions (µm) and diameters (µm)
     fiber_positions_um, fiber_diameters_um = sample_diameters(fiber_angle_deg, fiber_D1_um, fiber_D2_um, n_points)
     fiber_radii_nm = [d * 1000 / 2 for d in fiber_diameters_um]
 
-    # Waveguide: resolve taper length then sample widths
-    # Widths are reversed so the narrow tip pairs with the large fiber and the
-    # full width pairs with the small fiber tip (adiabatic coupling direction).
-    wg_length, _ = wg_calculate_taper(wg_W1_nm, wg_W2_nm, wg_angle_deg, wg_length_nm)
-    _, wg_widths_nm = sample_widths(wg_W1_nm, wg_W2_nm, wg_length, n_points)
-    wg_widths_nm = list(reversed(wg_widths_nm))
+    fiber_length_mm = fiber_positions_um[-1] / 1000  # full taper length
+
+    if overlap_mm is None:
+        # Default: waveguide transitions over the full fiber taper length.
+        wg_length, _ = wg_calculate_taper(wg_W1_nm, wg_W2_nm, wg_angle_deg, wg_length_nm)
+        _, wg_widths_nm = sample_widths(wg_W1_nm, wg_W2_nm, wg_length, n_points)
+        wg_widths_nm = list(reversed(wg_widths_nm))
+    else:
+        # Waveguide tip (W2) appears overlap_mm before the fiber tip;
+        # waveguide wide end (W1) coincides with the fiber tip.
+        wg_start_mm = fiber_length_mm - overlap_mm
+        wg_widths_nm = []
+        for pos_um in fiber_positions_um:
+            pos_mm = pos_um / 1000
+            if pos_mm <= wg_start_mm:
+                wg_widths_nm.append(0.0)   # waveguide not present yet
+            else:
+                frac = (pos_mm - wg_start_mm) / overlap_mm
+                wg_widths_nm.append(wg_W2_nm + frac * (wg_W1_nm - wg_W2_nm))
 
     configs = []
     for pos_um, r, w in zip(fiber_positions_um, fiber_radii_nm, wg_widths_nm):
@@ -161,6 +181,9 @@ def main():
     wg.add_argument("--wg-length", type=float, default=None,
                     help="Waveguide taper length (nm) — provide this OR --wg-angle")
 
+    parser.add_argument("--overlap", type=float, default=None, metavar="MM",
+                        help="Overlap length (mm): distance between waveguide tip and fiber tip. "
+                             "Omit to span the full fiber taper length.")
     parser.add_argument("--samples", type=int, default=5,
                         help="Number of evenly-spaced test configurations (default: 5)")
     parser.add_argument("--csv", action="store_true",
@@ -197,6 +220,7 @@ def main():
         wg_angle_deg=args.wg_angle,
         wg_length_nm=args.wg_length,
         n_points=args.samples,
+        overlap_mm=args.overlap,
     )
 
     fields = ["point", "fiber_radius_nm", "wg_width_nm", "wg_height_nm", "wg_z_center_nm"]
