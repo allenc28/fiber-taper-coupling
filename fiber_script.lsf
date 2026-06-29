@@ -1,55 +1,82 @@
     cd("/usr4/ugrad/allenc28");
 
-
     switchtolayout;
 
-    fiber_radii   = [5.345000e-07; 5.240115e-07; 5.135230e-07; 5.030346e-07; 4.925461e-07; 4.820576e-07; 4.715691e-07; 4.610807e-07; 4.505922e-07; 4.401037e-07; 4.296152e-07; 4.191267e-07; 4.086383e-07; 3.981498e-07; 3.876613e-07; 3.771728e-07; 3.666843e-07; 3.561959e-07; 3.457074e-07; 3.352189e-07; 3.247304e-07; 3.142420e-07; 3.037535e-07; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00; 0.000000e+00];    neff_Si = matrix(n, 1);
-    neff_fib = matrix(n, 1);
+    fiber_radii   = [1.745000e-06; 1.668947e-06; 1.592895e-06; 1.516842e-06; 1.440789e-06; 1.364737e-06; 1.288684e-06; 1.212632e-06; 1.136579e-06; 1.060526e-06; 9.844737e-07; 9.084211e-07; 8.323684e-07; 7.563158e-07; 6.802632e-07; 6.042105e-07; 5.281579e-07; 4.521053e-07; 3.760526e-07; 3.000000e-07];
+    n         = length(fiber_radii);
+    num_modes = 2;
+    wavelength = 1.55e-6;   # simulation wavelength (m)
 
-    #Create fiber geometry
+    # Create fiber geometry
     addcircle;
-    set("name","fiber");
+    set("name", "fiber");
     set("radius", fiber_radii(1));
     set("z span", 1e-6);
     setnamed("fiber", "material", "<Object defined dielectric>");
     setnamed("fiber", "index", 1.4679);
 
-    #Create FDE region
+    # Create FDE region
     addfde;
-    set("solver type",3);
-    set("x",0);
+    set("solver type", 3);
+    set("x", 0);
     set("x span", 10e-6);
-    set("y",0);
+    set("y", 0);
     set("y span", 10e-6);
-    set("z",0);
+    set("z", 0);
+    set("wavelength", wavelength);
     set("background material", "<Object defined dielectric>");
     set("index", 1.0);
     min_span = 3e-6;
     set("mesh cells x", 200);
     set("mesh cells y", 200);
 
+    write("fiber_results.txt", "radius mode surface_normal dimension f neff_real neff_imag ng loss TE_frac wg_TETM_frac wg_TE-TM_frac eff_area\n");
+
     for(i = 1; i <= n; i = i + 1) {
         switchtolayout;
-        #Changing fiber properties
+
         setnamed("fiber", "radius", fiber_radii(i));
 
-        #Changing FDE window
-        fde_span = 5*fiber_radii(i);
+        fde_span = 5 * fiber_radii(i);
         if(fde_span < min_span) {
             fde_span = min_span;
         }
         setnamed("FDE", "x span", fde_span);
         setnamed("FDE", "y span", fde_span);
-        
-           
 
         run;
         findmodes;
-        neff_fib(i)=real(getdata("FDE::data::mode2","neff"));
-    }
 
-    write("fiber_results.txt","radius neff_fib\n");
-    for(i=1;i<=n;i=i+1){
-    write("fiber_results.txt",num2str(fiber_radii(i))+" "+num2str(neff_fib(i))+"\n");
+        for(m = 1; m <= num_modes; m = m + 1) {
+            mode_str  = "FDE::data::mode" + num2str(m);
+            sn        = getdata(mode_str, "surface_normal");
+            dim       = getdata(mode_str, "dimension");
+            f_val     = getdata(mode_str, "f");
+            neff_r    = real(getdata(mode_str, "neff"));
+            neff_i    = imag(getdata(mode_str, "neff"));
+            ng_val     = real(getdata(mode_str, "ng"));
+            loss_val   = getdata(mode_str, "loss");
+            te_frac    = getdata(mode_str, "TE polarization fraction");
+            wg_tetm_v  = getdata(mode_str, "waveguide TE/TM fraction");
+            wg_tetm    = wg_tetm_v(1);
+            wg_te_tm_v = getdata(mode_str, "waveguide TE-TM fraction");
+            wg_te_tm   = wg_te_tm_v(1);
+            eff_area  = getdata(mode_str, "mode effective area");
+
+            write("fiber_results.txt",
+                num2str(fiber_radii(i)) + " " +
+                num2str(m)              + " " + 
+                num2str(sn)             + " " +
+                num2str(dim)            + " " +
+                num2str(f_val)          + " " +
+                num2str(neff_r)         + " " +
+                num2str(neff_i)         + " " +
+                num2str(ng_val)         + " " +
+                num2str(loss_val)       + " " +
+                num2str(te_frac)        + " " +
+                num2str(wg_tetm)        + " " +
+                num2str(wg_te_tm)       + " " +
+                num2str(eff_area)       + "\n");
+        }
     }
     print("Done!");

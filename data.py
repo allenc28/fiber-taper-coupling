@@ -1,11 +1,5 @@
-import math
-
 import numpy as np
 import matplotlib.pyplot as plt
-
-# Taper parameters — adjust to match your geometry
-FIBER_D1_UM  = 8.2    # starting diameter (µm), radius = D1/2
-TAPER_ANGLE  = 1.0    # half-angle (degrees)
 
 data = []
 with open('results.txt') as f:
@@ -18,15 +12,12 @@ with open('results.txt') as f:
             pass  # skip header/blank lines
 
 data = np.array(data)
-radius, neff_super1, neff_super2 = data[:, 0], data[:, 1], data[:, 2]
+position, neff_super1, neff_super2 = data[:, 0], data[:, 1], data[:, 2]
 
-# Convert radius (µm) to position along taper (µm): z = (R_start - R) / tan(θ)
-radius_um    = radius * 1e6                   # m -> µm
-R_start      = radius_um.max()               # use actual starting radius from data
-taper_pos_mm = (R_start - radius_um) / math.tan(math.radians(TAPER_ANGLE)) / 1000
+position_mm = position * 1e3  # m -> mm
 
-plt.scatter(taper_pos_mm, neff_super1, label='supermode 1')
-plt.scatter(taper_pos_mm, neff_super2, label='supermode 2')
+plt.scatter(position_mm, neff_super1, label='supermode 1')
+plt.scatter(position_mm, neff_super2, label='supermode 2')
 plt.xlabel('Taper length (mm)')
 plt.ylabel('neff')
 plt.legend()
