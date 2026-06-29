@@ -42,39 +42,56 @@ def generate_geometries(
     Returns a list of dicts, one per test point:
       fiber_radius_nm, wg_width_nm, wg_height_nm, wg_z_center_nm
 
-    overlap_mm controls the distance between the waveguide tip (W2) and the
-    fiber tip: the waveguide starts transitioning overlap_mm before the fiber
-    tip and reaches W1 exactly at the fiber tip.  Positions earlier than that
-    keep the waveguide clamped at W2.  None (default) = full overlap, i.e.
-    waveguide spans the entire fiber taper length.
+    overlap_mm controls where the waveguide tip (W2) appears relative to the
+    fiber tip.  The waveguide has its own length (wg_length_nm); if that length
+    exceeds the overlap, the waveguide extends past the fiber tip with the fiber
+    disabled (radius = 0) until the waveguide reaches W1.
+    None (default) = waveguide spans the entire fiber taper length.
     """
-    # Fiber: sample_diameters returns positions (µm) and diameters (µm)
+    # Fiber geometry
     fiber_positions_um, fiber_diameters_um = sample_diameters(fiber_angle_deg, fiber_D1_um, fiber_D2_um, n_points)
-    fiber_radii_nm = [d * 1000 / 2 for d in fiber_diameters_um]
-
-    fiber_length_mm = fiber_positions_um[-1] / 1000  # full taper length
+    fiber_length_mm = fiber_positions_um[-1] / 1000
 
     if overlap_mm is None:
-        # Default: waveguide transitions over the full fiber taper length.
+        # Waveguide transitions over the full fiber taper length.
         wg_length, _ = wg_calculate_taper(wg_W1_nm, wg_W2_nm, wg_angle_deg, wg_length_nm)
         _, wg_widths_nm = sample_widths(wg_W1_nm, wg_W2_nm, wg_length, n_points)
         wg_widths_nm = list(reversed(wg_widths_nm))
+        positions_um = list(fiber_positions_um)
+        fiber_radii_nm = [d * 1000 / 2 for d in fiber_diameters_um]
     else:
-        # Waveguide tip (W2) appears overlap_mm before the fiber tip;
-        # waveguide wide end (W1) coincides with the fiber tip.
+        # Waveguide tip (W2) appears overlap_mm before the fiber tip and
+        # transitions over wg_length_nm.  If wg_length > overlap, the waveguide
+        # continues past the fiber tip (fiber disabled) until it reaches W1.
+        wg_total_length_mm = wg_length_nm / 1e6 if wg_length_nm else overlap_mm
         wg_start_mm = fiber_length_mm - overlap_mm
+        wg_end_mm   = wg_start_mm + wg_total_length_mm
+        total_range_mm = max(fiber_length_mm, wg_end_mm)
+
+        positions_mm = list(np.linspace(0, total_range_mm, n_points))
+        positions_um = [p * 1000 for p in positions_mm]
+
+        # Fiber: linear cone, disabled beyond fiber tip
+        tan_angle = math.tan(math.radians(fiber_angle_deg))
+        fiber_radii_nm = []
+        for pos_mm in positions_mm:
+            R_um = fiber_D1_um / 2 - pos_mm * 1000 * tan_angle
+            fiber_radii_nm.append(R_um * 1000 if 0 < R_um and pos_mm < fiber_length_mm else 0.0)
+
+        # Waveguide: absent before wg_start, linear W2→W1, held at W1 after wg_end
         wg_widths_nm = []
-        for pos_um in fiber_positions_um:
-            pos_mm = pos_um / 1000
+        for pos_mm in positions_mm:
             if pos_mm <= wg_start_mm:
-                wg_widths_nm.append(0.0)   # waveguide not present yet
+                wg_widths_nm.append(0.0)
+            elif pos_mm >= wg_end_mm:
+                wg_widths_nm.append(wg_W1_nm)
             else:
-                frac = (pos_mm - wg_start_mm) / overlap_mm
+                frac = (pos_mm - wg_start_mm) / wg_total_length_mm
                 wg_widths_nm.append(wg_W2_nm + frac * (wg_W1_nm - wg_W2_nm))
 
     configs = []
-    for pos_um, r, w in zip(fiber_positions_um, fiber_radii_nm, wg_widths_nm):
-        z_center = r + HEIGHT_NM / 2   # bottom of waveguide touches fiber surface
+    for pos_um, r, w in zip(positions_um, fiber_radii_nm, wg_widths_nm):
+        z_center = (r + HEIGHT_NM / 2) if r > 0 else HEIGHT_NM / 2
         configs.append({
             "position_um": pos_um,
             "fiber_radius_nm": r,
@@ -87,68 +104,56 @@ def generate_geometries(
 
 def visualize_geometry(configs):
     """
-    Two-panel figure:
-      Top   : fiber radius and waveguide width vs. sample index along the taper.
-      Bottom : cross-section views at 5 evenly-spaced sample points showing the
-               fiber circle and waveguide rectangle to scale.
-    All dimensions in nm.
+    Side-view schematic of the coupling geometry, like a paper figure:
+      Top panel   : fiber (blue wedge) and waveguide (red strip) as seen from the side.
+      Bottom panel: fiber radius and waveguide width vs. position (dimension profiles).
     """
-    positions_mm = [c["position_um"] / 1000 for c in configs]
-    fiber_radii  = [c["fiber_radius_nm"]    for c in configs]
-    wg_widths    = [c["wg_width_nm"]        for c in configs]
-    wg_heights   = [c["wg_height_nm"]       for c in configs]
-    wg_z_centers = [c["wg_z_center_nm"]     for c in configs]
+    pos_um    = [c["position_um"]     for c in configs]
+    r_nm      = [c["fiber_radius_nm"] for c in configs]
+    wg_w_nm   = [c["wg_width_nm"]     for c in configs]
+    wg_h_nm   = [c["wg_height_nm"]    for c in configs]
 
-    fig = plt.figure(figsize=(14, 8))
-    gs  = fig.add_gridspec(2, 5, hspace=0.45, wspace=0.4)
+    # Convert to µm for plotting
+    r_um   = [v / 1000 for v in r_nm]
+    wg_h   = [v / 1000 for v in wg_h_nm]   # constant 0.22 µm
+    wg_present = [w > 0 for w in wg_w_nm]
 
-    # ── top panel: dimension profiles ────────────────────────────────────────
-    ax_top = fig.add_subplot(gs[0, :])
-    ax_top.plot(positions_mm, fiber_radii, "o-", color="steelblue", label="Fiber radius (nm)")
-    ax_top.set_ylabel("Fiber radius (nm)", color="steelblue")
-    ax_top.tick_params(axis="y", labelcolor="steelblue")
-    ax2 = ax_top.twinx()
-    ax2.plot(positions_mm, wg_widths, "s--", color="tomato", label="WG width (nm)")
+    fig, (ax_side, ax_prof) = plt.subplots(2, 1, figsize=(14, 6), height_ratios=[2, 1])
+
+    # ── top: side view ───────────────────────────────────────────────────────
+    # Fiber: upper half of cone (y = 0 to +radius), mirror below for symmetry
+    ax_side.fill_between(pos_um,  r_um, [0] * len(r_um),
+                         color="steelblue", alpha=0.75, label="Optical fiber taper")
+    ax_side.fill_between(pos_um, [-v for v in r_um], [0] * len(r_um),
+                         color="steelblue", alpha=0.75)
+
+    # Waveguide: thin slab touching bottom of fiber; extend below fiber surface
+    wg_top = [-v for v in r_um]           # top of waveguide = bottom of fiber
+    wg_bot = [-(v + h) for v, h in zip(r_um, wg_h)]
+    ax_side.fill_between(pos_um, wg_bot, wg_top,
+                         where=wg_present,
+                         color="tomato", alpha=0.85, label="Waveguide taper")
+
+    ax_side.set_xlabel("Position along taper (µm)")
+    ax_side.set_ylabel("Transverse size (µm)")
+    ax_side.set_title("Adiabatic fiber-taper to waveguide coupling — side view")
+    ax_side.axhline(0, color="gray", linewidth=0.4, linestyle=":")
+    ax_side.legend(loc="upper right")
+
+    # ── bottom: dimension profiles ────────────────────────────────────────────
+    ax_prof.plot(pos_um, r_nm, "o-", color="steelblue", markersize=3, label="Fiber radius (nm)")
+    ax_prof.set_ylabel("Fiber radius (nm)", color="steelblue")
+    ax_prof.tick_params(axis="y", labelcolor="steelblue")
+    ax2 = ax_prof.twinx()
+    ax2.plot(pos_um, wg_w_nm, "s--", color="tomato", markersize=3, label="WG width (nm)")
     ax2.set_ylabel("Waveguide width (nm)", color="tomato")
     ax2.tick_params(axis="y", labelcolor="tomato")
-    ax_top.set_xlabel("Taper length (mm)")
-    ax_top.set_title("Fiber radius and waveguide width along the adiabatic taper")
+    ax_prof.set_xlabel("Position along taper (µm)")
     lines = [mpatches.Patch(color="steelblue", label="Fiber radius"),
              mpatches.Patch(color="tomato",    label="WG width")]
-    ax_top.legend(handles=lines, loc="upper right")
+    ax_prof.legend(handles=lines, loc="upper right")
 
-    # ── bottom row: cross-section at 5 evenly-spaced points ──────────────────
-    n = len(configs)
-    snapshot_indices = [int(round(i * (n - 1) / 4)) for i in range(5)]
-
-    for col, idx in enumerate(snapshot_indices):
-        ax = fig.add_subplot(gs[1, col], aspect="equal")
-        r  = fiber_radii[idx]
-        w  = wg_widths[idx]
-        h  = wg_heights[idx]
-        zc = wg_z_centers[idx]
-
-        pad = r * 0.3
-        lim = r + h + pad
-        ax.set_xlim(-lim, lim)
-        ax.set_ylim(-lim, lim)
-
-        fiber_circle = plt.Circle((0, 0), r, color="steelblue", alpha=0.4, label="Fiber")
-        ax.add_patch(fiber_circle)
-
-        wg_rect = mpatches.FancyBboxPatch(
-            (-w / 2, zc - h / 2), w, h,
-            boxstyle="square,pad=0", color="tomato", alpha=0.6, label="Waveguide"
-        )
-        ax.add_patch(wg_rect)
-
-        ax.axhline(0, color="gray", linewidth=0.5, linestyle=":")
-        ax.set_title(f"pt {idx}\nR={r:.0f} nm\nW={w:.0f} nm", fontsize=7)
-        ax.set_xlabel("y (nm)", fontsize=7)
-        ax.set_ylabel("z (nm)", fontsize=7)
-        ax.tick_params(labelsize=6)
-
-    fig.suptitle("Taper coupling geometry", fontsize=13, fontweight="bold")
+    plt.tight_layout()
     plt.show()
 
 
@@ -236,12 +241,15 @@ def main():
         wg_widths     = [c["wg_width_nm"]       for c in configs]
         wg_heights    = [c["wg_height_nm"]      for c in configs]
         wg_z_centers  = [c["wg_z_center_nm"]    for c in configs]
+        positions_um  = [c["position_um"]        for c in configs]
 
-        to_m = lambda vals: [v / 1e9 for v in vals]
+        to_m     = lambda vals: [v / 1e9 for v in vals]   # nm → m
+        um_to_m  = lambda vals: [v / 1e6 for v in vals]   # µm → m
 
         with open(args.lsf, "w") as f:
             f.write("# Auto-generated by lumerical_geometry.py — do not edit by hand\n")
             f.write("# Units: m\n\n")
+            f.write(f"positions     = {fmt_vec(um_to_m(positions_um))};\n")
             f.write(f"fiber_radii   = {fmt_vec(to_m(fiber_radii))};\n")
             f.write(f"wg_widths     = {fmt_vec(to_m(wg_widths))};\n")
             f.write(f"wg_heights    = {fmt_vec(to_m(wg_heights))};\n")
